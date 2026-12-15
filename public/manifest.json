@@ -3,6 +3,7 @@
   "name": "Woodpecker",
   "version": "1.0.0",
   "description": "Save the Lichess puzzles you failed and drill them with the Woodpecker Method.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_title": "Save this puzzle / open Woodpecker" },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "activeTab", "scripting"]

@@ -1,3 +1,5 @@
+<img src="public/icons/128.png" alt="Woodpecker logo" width="96">
+
 # Poodwecker extension
 
 A browser extension for training chess tactics with the Woodpecker Method: solve a set of puzzles, then solve the same set again and again, faster each time.
