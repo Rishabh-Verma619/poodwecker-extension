@@ -1,13 +1,21 @@
 export type Puzzle = {
   id: string;
-  rating: number;
   fen: string;
   solution: string[];
-  lastMove: string;
+  // Only Lichess puzzles have these
+  rating?: number;
+  lastMove?: string;
+  // Only book puzzles have these. **Bold** marks the main line in the explanation.
+  title?: string;
+  explanation?: string;
 };
 
 export function puzzleUrl(id: string): string {
   return `https://lichess.org/training/${id}`;
+}
+
+export function analysisUrl(fen: string): string {
+  return `https://lichess.org/analysis/standard/${fen.replaceAll(' ', '_')}`;
 }
 
 // Matches /training/KzuXs, /training/fork/KzuXs and /fr/training/KzuXs

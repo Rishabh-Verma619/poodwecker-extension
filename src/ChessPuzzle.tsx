@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { useEffect, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { formatTime } from './format';
-import { puzzleUrl, type Puzzle } from './lichess';
+import { analysisUrl, puzzleUrl, type Puzzle } from './lichess';
 import { applyUci, checkPuzzleMove } from './puzzle';
 import ResizableBoard from './ResizableBoard';
 import { useStopwatch } from './useStopwatch';
@@ -10,19 +10,29 @@ import { useStopwatch } from './useStopwatch';
 const REPLY_DELAY_MS = 500;
 const LAST_MOVE_STYLE = { backgroundColor: 'rgba(255, 213, 0, 0.45)' };
 
+function getLastMoveStyles(lastMove?: string) {
+  return lastMove
+    ? { [lastMove.slice(0, 2)]: LAST_MOVE_STYLE, [lastMove.slice(2, 4)]: LAST_MOVE_STYLE }
+    : {};
+}
+
 type ChessPuzzleProps = {
   puzzle: Puzzle;
   onFinish: (correct: boolean, ms: number) => void;
+  onOverrule: () => void;
   onNext: () => void;
 };
 
-export default function ChessPuzzle({ puzzle, onFinish, onNext }: ChessPuzzleProps) {
+export default function ChessPuzzle({ puzzle, onFinish, onOverrule, onNext }: ChessPuzzleProps) {
   // Every position so far, from the one the puzzle starts with to the latest
   const [positions, setPositions] = useState([{ fen: puzzle.fen, lastMove: puzzle.lastMove }]);
   // The earlier position being looked at with the arrow keys, or null for the latest
   const [viewIndex, setViewIndex] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<'solved' | 'missed' | null>(null);
+  // Whether a wrong move ended the puzzle, and whether you then said it was just as good
+  const [playedWrong, setPlayedWrong] = useState(false);
+  const [isOverruled, setIsOverruled] = useState(false);
   const [color] = useState(new Chess(puzzle.fen).turn() === 'w' ? 'white' : 'black');
   const ms = useStopwatch(!result);
 
@@ -90,6 +100,7 @@ export default function ChessPuzzle({ puzzle, onFinish, onNext }: ChessPuzzlePro
       return false;
     }
     if (move.status === 'wrong') {
+      setPlayedWrong(true);
       finish('missed');
       return false;
     }
@@ -106,6 +117,8 @@ export default function ChessPuzzle({ puzzle, onFinish, onNext }: ChessPuzzlePro
   let status = `Find the best move for ${color}`;
   if (viewIndex !== null) {
     status = 'Looking at an earlier position. Press → to go forward.';
+  } else if (isOverruled) {
+    status = 'Counted as solved.';
   } else if (result === 'solved') {
     status = 'Solved!';
   } else if (result === 'missed') {
@@ -120,17 +133,14 @@ export default function ChessPuzzle({ puzzle, onFinish, onNext }: ChessPuzzlePro
             position: shown.fen,
             boardOrientation: color as 'white' | 'black',
             allowDragging: !result && !isAutoPlaying && viewIndex === null,
-            squareStyles: {
-              [shown.lastMove.slice(0, 2)]: LAST_MOVE_STYLE,
-              [shown.lastMove.slice(2, 4)]: LAST_MOVE_STYLE,
-            },
+            squareStyles: getLastMoveStyles(shown.lastMove),
             onPieceDrop: ({ sourceSquare, targetSquare }) => handleDrop(sourceSquare, targetSquare),
           }}
         />
       </ResizableBoard>
       <div className="puzzle-panel">
         <div className="timer">{formatTime(ms)}</div>
-        <p role="status" className={result ?? ''}>
+        <p role="status" className={isOverruled ? 'solved' : (result ?? '')}>
           {status}
         </p>
         {result ? (
@@ -138,9 +148,30 @@ export default function ChessPuzzle({ puzzle, onFinish, onNext }: ChessPuzzlePro
             <button className="primary" onClick={onNext} autoFocus>
               Next (Enter)
             </button>
-            <a href={puzzleUrl(puzzle.id)} target="_blank">
+            {/* Book positions can have more than one good move. Lichess puzzles have only one. */}
+            {puzzle.explanation && playedWrong && !isOverruled && (
+              <button
+                onClick={() => {
+                  setIsOverruled(true);
+                  onOverrule();
+                }}
+              >
+                My move was just as good
+              </button>
+            )}
+            <a href={puzzle.explanation ? analysisUrl(puzzle.fen) : puzzleUrl(puzzle.id)} target="_blank">
               Open on Lichess
             </a>
+            {puzzle.explanation && (
+              <div className="explanation">
+                <p>{puzzle.title}</p>
+                <p>
+                  {puzzle.explanation
+                    .split('**')
+                    .map((text, index) => (index % 2 ? <b key={index}>{text}</b> : text))}
+                </p>
+              </div>
+            )}
           </>
         ) : (
           <button onClick={() => finish('missed')}>Show solution</button>

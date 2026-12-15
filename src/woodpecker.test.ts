@@ -8,7 +8,10 @@ import {
   getSchedule,
   getTargetMs,
   isCycleDone,
+  isLastCycle,
+  markLastCorrect,
   recordAttempt,
+  startBookSet,
   startNextCycle,
   startSet,
   type State,
@@ -40,6 +43,10 @@ describe('getSchedule', () => {
   it('halves the days until the set fits in one day', () => {
     expect(getSchedule(28)).toEqual([28, 14, 7, 4, 2, 1]);
     expect(getSchedule(1)).toEqual([1]);
+  });
+
+  it('stops after seven cycles', () => {
+    expect(getSchedule(365)).toEqual([365, 183, 92, 46, 23, 12, 6]);
   });
 });
 
@@ -81,5 +88,36 @@ describe('training set', () => {
     expect(state.pool).toEqual(['bbbbb', 'ccccc']);
     // A finished puzzle can be saved again if you fail it later
     expect(addPuzzle(state, puzzle('aaaaa')).pool).toContain('aaaaa');
+  });
+
+  it('keeps book puzzles and saved puzzles apart', () => {
+    let state = startBookSet(stateWithPool('aaaaa'), 'Easy', ['book-1', 'book-2'], 28, 1);
+    expect(getActiveSet(state)).toMatchObject({ book: 'Easy', puzzleIds: ['book-1', 'book-2'] });
+    expect(state.pool).toEqual(['aaaaa']);
+
+    state = endSet(state, 2);
+    expect(getActiveSet(state)).toBeUndefined();
+    expect(state.pool).toEqual(['aaaaa']);
+  });
+
+  it('counts a missed puzzle as solved when you overrule the book', () => {
+    let state = startBookSet(EMPTY_STATE, 'Easy', ['book-1', 'book-2'], 28, 1);
+    state = recordAttempt(state, { puzzleId: 'book-1', correct: false, ms: 1 });
+    state = recordAttempt(state, { puzzleId: 'book-2', correct: false, ms: 2 });
+    state = markLastCorrect(state);
+    expect(getActiveSet(state)!.cycles[0].attempts).toEqual([
+      { puzzleId: 'book-1', correct: false, ms: 1 },
+      { puzzleId: 'book-2', correct: true, ms: 2 },
+    ]);
+  });
+
+  it('is on its last cycle when the set fits in a day, or at cycle seven', () => {
+    let state = startBookSet(EMPTY_STATE, 'Easy', ['book-1'], 365, 1);
+    for (let cycle = 2; cycle <= 7; cycle++) {
+      expect(isLastCycle(getActiveSet(state)!)).toBe(false);
+      state = startNextCycle(state, cycle);
+    }
+    expect(isLastCycle(getActiveSet(state)!)).toBe(true);
+    expect(isLastCycle(getActiveSet(startBookSet(EMPTY_STATE, 'Easy', ['book-1'], 1, 1))!)).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BOOK } from './book';
 import ChessPuzzle from './ChessPuzzle';
 import { formatTime } from './format';
 import { updateState } from './storage';
@@ -6,6 +7,7 @@ import {
   getCurrentCycle,
   getTargetMs,
   getTotals,
+  markLastCorrect,
   recordAttempt,
   type State,
   type TrainingSet,
@@ -38,10 +40,11 @@ export default function Review({ set, puzzles, onExit }: ReviewProps) {
     <main className="review">
       <ChessPuzzle
         key={puzzleId}
-        puzzle={puzzles[puzzleId]}
+        puzzle={BOOK[puzzleId] ?? puzzles[puzzleId]}
         onFinish={(isCorrect, puzzleMs) =>
           updateState(state => recordAttempt(state, { puzzleId, correct: isCorrect, ms: puzzleMs }))
         }
+        onOverrule={() => updateState(markLastCorrect)}
         onNext={handleNext}
       />
       <div className="cycle-panel">
