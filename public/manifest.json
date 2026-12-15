@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Woodpecker",
+  "version": "1.0.0",
+  "description": "Save the Lichess puzzles you failed and drill them with the Woodpecker Method.",
+  "action": { "default_title": "Save this puzzle / open Woodpecker" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "activeTab", "scripting"]
+}
